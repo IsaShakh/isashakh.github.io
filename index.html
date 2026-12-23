@@ -52,15 +52,12 @@ nav::before{content:"";position:absolute;inset:auto 0 0;height:1px;background:#e
 .cursor::before{content:"";position:absolute;inset:0 auto 0 6px;width:clamp(42px,8vw,150px);background:linear-gradient(90deg,var(--ice),transparent)}
 #home{height:112vh;height:112svh;pointer-events:none}
 .scroll,#stop{pointer-events:auto;position:fixed;bottom:var(--bottom);display:flex;justify-content:center;align-items:center;z-index:3;min-height:44px;background:none;border:0;padding:0}
-#stop{left:calc(var(--pad) - 16px);width:44px;color:#dfeafad6}
-#stop svg{width:18px;height:18px}
-.pause{stroke:currentColor;stroke-width:2.1;fill:none}
-.play{fill:currentColor}
-#stop[data-playing=true] .play,#stop[data-playing=false] .pause{display:none}
+#stop{left:var(--pad);color:#e3efff;font:500 12px var(--mono)}
+#stop:not(:focus-visible){clip-path:inset(50%);pointer-events:none}
 .scroll{left:50%;transform:translateX(-50%);font-size:12px;letter-spacing:-.02em;gap:11px;color:#e3efff}
 .scroll svg{fill:none;stroke:var(--ice);width:13px;height:21px;stroke-width:1.5;transition:transform .24s}
 .scroll:hover svg{transform:translateY(4px)}
-.scroll:hover,#stop:hover{color:white}
+.scroll:hover{color:white}
 .chapter{height:100vh;height:100svh;position:relative;display:grid;place-items:center}
 h2{display:flex;position:relative;align-items:flex-start;font:500 clamp(24px,10.5vw,20vh)/1 var(--mono);margin:0;color:#e6f4ff;letter-spacing:-.084em;text-shadow:0 .018em .1em #02020633}
 h2 span{color:var(--red)}
@@ -74,7 +71,6 @@ h2 sup{font:500 clamp(12px,1.65vw,26px)/1.2 var(--mono);letter-spacing:-.05em;co
  .cursor::before{width:60%}
  h2{font-size:min(16.6vw,19svh)}
  .scroll{bottom:calc(var(--bottom) + 1px)}
- #stop{left:calc(var(--pad) - 11px)}
 }
 @media(max-height:520px){:root{--top:max(6px,env(safe-area-inset-top));--bottom:max(5px,env(safe-area-inset-bottom))}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{transition:none!important}}
@@ -409,9 +405,7 @@ body.entering-projects #projects .work-stage>.work-art canvas{visibility:hidden}
 </header>
 <main>
   <section id="home" aria-label="Home">
-    <button id="stop" type="button" aria-label="Pause motion">
-      <svg viewBox="0 0 20 20" aria-hidden="true"><path class="pause" d="M7 4v12m6-12v12"/><path class="play" d="M5 3l11 7-11 7z"/></svg>
-    </button>
+    <button id="stop" type="button">Pause motion</button>
     <a class="scroll" href="#about-me" aria-label="Scroll to About me"><span>scroll</span><svg viewBox="0 0 16 24" aria-hidden="true"><path d="M8 1v21m-6-6 6 6 6-6"/></svg></a>
   </section>
   <section id="about-me" aria-labelledby="name-1">
@@ -1856,8 +1850,7 @@ function updatePosition(now){
 }
 function updateButton(){
   stopButton.dataset.playing=playing;
-  stopButton.setAttribute('aria-label',playing?'Pause motion':'Resume motion');
-  stopButton.title=stopButton.getAttribute('aria-label');
+  stopButton.textContent=playing?'Pause motion':'Resume motion';
 }
 function wake(){
   if(!animation&&ready&&!document.hidden)animation=requestAnimationFrame(frame);
