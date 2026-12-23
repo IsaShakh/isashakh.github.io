@@ -51,6 +51,13 @@ nav::before{content:"";position:absolute;inset:auto 0 0;height:1px;background:#e
 .cursor::after{content:"";width:7px;height:7px;position:absolute;left:0;bottom:-3px;background:var(--ice)}
 .cursor::before{content:"";position:absolute;inset:0 auto 0 6px;width:clamp(42px,8vw,150px);background:linear-gradient(90deg,var(--ice),transparent)}
 #home{height:112vh;height:112svh;pointer-events:none}
+@media(pointer:coarse){
+ /* Let the browser settle touch inertia. The extra 12% of the opening
+    scene is animation distance, not reading space. */
+ html{scroll-snap-type:y mandatory}
+ #home::before{content:"";display:block;height:1px}
+ #home::before,#about-me,.work-stops>div,#contacts{scroll-snap-align:start;scroll-snap-stop:always}
+}
 .scroll,#stop{pointer-events:auto;position:fixed;bottom:var(--bottom);display:flex;justify-content:center;align-items:center;z-index:3;min-height:44px;background:none;border:0;padding:0}
 #stop{left:var(--pad);color:#e3efff;font:500 12px var(--mono)}
 #stop:not(:focus-visible){clip-path:inset(50%);pointer-events:none}
@@ -77,7 +84,7 @@ h2 sup{font:500 clamp(12px,1.65vw,26px)/1.2 var(--mono);letter-spacing:-.05em;co
 
 /* The fingerprint is rendered on the same screen-space surface as the hands. */
 .about-back{position:absolute;inset:0;pointer-events:none;opacity:0;background:radial-gradient(ellipse at 86% 54%,#030309a6 0%,transparent 49%),linear-gradient(90deg,transparent 0%,#0403082b 61%,#03030730)}
-#about-me{position:relative;min-height:100vh;min-height:100svh;--intro-top:calc(var(--rail) + clamp(24px,5svh,64px));--intro-bottom:max(48px,calc(10svh + env(safe-area-inset-bottom)));--size:clamp(34px,min(3.1vw,5.9vh),64px)}
+#about-me{position:relative;min-height:100vh;min-height:100dvh;--intro-top:calc(var(--rail) + clamp(24px,5svh,64px));--intro-bottom:max(48px,calc(10svh + env(safe-area-inset-bottom)));--size:clamp(34px,min(3.1vw,5.9vh),64px)}
 .about-frame{display:grid;align-items:center;min-height:inherit;padding:var(--intro-top) var(--pad) var(--intro-bottom)}
 .about-wrap{width:100%;position:relative;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));align-content:center;row-gap:clamp(27px,5vh,68px)}
 #about-me h2{grid-area:1/1/2/3;align-self:end;color:#f5f8ff;font-size:clamp(64px,min(8.35vw,15vh),164px);margin-left:-.043em}
@@ -129,6 +136,9 @@ h2 sup{font:500 clamp(12px,1.65vw,26px)/1.2 var(--mono);letter-spacing:-.05em;co
 
 /* Cards share a sticky viewport within the vertical document. */
 #projects{position:relative;isolation:isolate;overflow-anchor:none;--copy:"Helvetica Neue",Arial,system-ui,sans-serif;--side:var(--pad);--space:clamp(18px,4svh,64px)}
+/* These snap areas stay in document space while the visible cards move sideways.
+   Each area includes the full reading height, even on a short screen. */
+.work-stops{position:absolute;inset:0;display:grid;grid-auto-rows:1fr;pointer-events:none}
 #projects::before{content:"";position:absolute;inset:-22svh 0 -18svh;z-index:-1;pointer-events:none;background:radial-gradient(ellipse 54% 115% at 87% 62%,#04040cd6,transparent),linear-gradient(90deg,transparent 12%,#08040747 64%,#03000326);mask-image:linear-gradient(transparent,#000 38svh,#000 calc(100% - 33svh),transparent)}
 .work-stage{position:sticky;top:0;transform:translate3d(0,var(--reading,0px),0);min-height:100vh;min-height:100dvh;display:grid;grid-template-rows:auto 1fr auto;grid-template-columns:100%;row-gap:var(--space);padding-top:calc(var(--rail) + var(--space));padding-bottom:max(4svh,env(safe-area-inset-bottom),16px)}
 .work-head,.work-index{display:flex;align-items:center;margin-inline:var(--side)}
@@ -265,7 +275,7 @@ h2 sup{font:500 clamp(12px,1.65vw,26px)/1.2 var(--mono);letter-spacing:-.05em;co
 .work-track .work-case:first-child{opacity:1}
 .work-title,.work-text{backface-visibility:hidden}
 #contacts{
- position:relative;isolation:isolate;min-height:100vh;min-height:100svh;display:grid;grid-template-rows:1fr auto;
+ position:relative;isolation:isolate;min-height:100vh;min-height:100dvh;display:grid;grid-template-rows:1fr auto;
  padding:calc(var(--rail) + 4svh) var(--pad) max(2.4svh,12px,env(safe-area-inset-bottom));
  --contact-sans:"Helvetica Neue",Arial,system-ui,sans-serif;--rule:1px solid #dfeeff38;
  --body:clamp(15px,1.3vw,22px);--small:clamp(12px,1.04vw,17px)
@@ -427,6 +437,7 @@ body.entering-projects #projects .work-stage>.work-art canvas{visibility:hidden}
     </div>
   </section>
 <section id="projects" aria-roledescription="carousel" aria-labelledby="name-2">
+ <div class="work-stops" aria-hidden="true"><div></div><div></div><div></div><div></div><div></div><div></div></div>
  <div class="work-stage">
   <div class="work-head">
    <h2 id="name-2">projects<sup aria-hidden="true">[03]</sup></h2>
@@ -1924,6 +1935,70 @@ for(const a of links){
   });
 }
 window.addEventListener('scroll',wake,{passive:true});
+// Touch devices use native snap points. On desktops let wheel ticks accumulate
+// and settle only the gaps between readable panels once the wheel goes quiet.
+function settleWheel(){
+  const panels=document.querySelectorAll('#about-me,.work-stops>div,#contacts');
+  let origin=scrollY,last=scrollY,timer=0,held=false,destination=null;
+  function finish(){
+    timer=0;
+    destination=null;
+    const y=scrollY;
+    if(coarse.matches||held||document.hidden||window.visualViewport?.scale>1)return;
+    let start=0,end=0;
+    for(const panel of panels){
+      const rect=panel.getBoundingClientRect();
+      const next=Math.round(y+rect.top);
+      const bottom=next+Math.max(0,Math.round(rect.height)-innerHeight);
+      if(y<next-1){
+        if(y<=end)return;
+        const distance=next-end;
+        // A deliberate short step from rest can advance one screen. A fling
+        // across several screens settles at the closest readable position.
+        const step=Math.min(80,distance*.15);
+        const forward=origin>=start-2&&origin<=end+2;
+        const backward=origin>=next-2&&origin<=bottom+2;
+        const threshold=forward?step:backward?distance-step:distance/2;
+        destination=y-end>=threshold?next:end;
+        window.scrollTo({top:destination,behavior:reduce.matches?'instant':'smooth'});
+        return;
+      }
+      if(y<=bottom+1)return;
+      start=next;end=bottom;
+    }
+  }
+  function track(){
+    if(coarse.matches)return;
+    // Reset as soon as the animation lands, even when the next input
+    // arrives before the quiet period has elapsed.
+    if(destination!==null&&Math.abs(scrollY-destination)<2){
+      clearTimeout(timer);timer=0;
+      last=origin=destination;destination=null;
+      return;
+    }
+    if(!timer||(scrollY-last)*(last-origin)<0)origin=last;
+    last=scrollY;
+    clearTimeout(timer);
+    if(!held)timer=setTimeout(finish,125);
+  }
+  function interrupt(){
+    if(destination===null)return;
+    destination=null;
+    clearTimeout(timer);timer=0;
+    window.scrollTo({top:scrollY,behavior:'instant'});
+  }
+  window.addEventListener('scroll',track,{passive:true});
+  window.addEventListener('wheel',interrupt,{passive:true});
+  window.addEventListener('keydown',interrupt);
+  window.addEventListener('pointerdown',()=>{
+    interrupt();held=true;clearTimeout(timer);timer=0;
+  },{passive:true});
+  const release=()=>{if(held){held=false;track()}};
+  window.addEventListener('pointerup',release,{passive:true});
+  window.addEventListener('pointercancel',release,{passive:true});
+  window.addEventListener('blur',release);
+}
+settleWheel();
 window.addEventListener('resize',()=>{needsMeasure=true;wake()},{passive:true});
 window.addEventListener('pageshow',()=>{needsMeasure=true;sync()});
 document.addEventListener('visibilitychange',()=>{
